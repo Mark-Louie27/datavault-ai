@@ -5,7 +5,10 @@ from botocore.config import Config
 from app.core.config import settings
 
 def _client():
-    if not all([settings.r2_endpoint_url, settings.r2_access_key_id, settings.r2_secret_access_key, settings.r2_bucket]):
+    configured = all([settings.r2_endpoint_url, settings.r2_access_key_id, settings.r2_secret_access_key, settings.r2_bucket])
+    if not configured:
+        if settings.database_url:
+            raise RuntimeError("Hosted Postgres is configured but R2 is incomplete. Configure all DATAVAULT_R2_* settings.")
         return None
     return boto3.client("s3", endpoint_url=settings.r2_endpoint_url,
         aws_access_key_id=settings.r2_access_key_id,
@@ -24,8 +27,6 @@ def materialize_file(location: str, destination: Path) -> Path:
         return Path(location)
     parsed = urlparse(location)
     client = _client()
-    if client is None:
-        raise RuntimeError("R2 credentials are required to retrieve this dataset.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     client.download_file(parsed.netloc, parsed.path.lstrip("/"), str(destination))
     return destination
