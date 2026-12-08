@@ -1,26 +1,32 @@
 # DATAVAULT
 **Data Acquisition & Intelligence Engine**
 
-DATAVAULT v0.3.0: authorized data acquisition, reproducible cleaning, dataset lineage, quality analysis, and ML exports.
+DATAVAULT v0.4.0: authorized data acquisition, reproducible cleaning, dataset lineage, quality analysis, and ML exports.
 
 ## Architecture
 - FastAPI API deployed on Render
 - GitHub Actions weekly collector (Sunday 02:17 UTC) and manual dispatch
-- PostgreSQL metadata registry (Supabase-compatible)
-- S3-compatible object storage (Cloudflare R2)
+- Supabase PostgreSQL Free for dataset metadata and version registry
+- Supabase Storage Free (S3-compatible) for raw, cleaned, report, and manifest objects
+- Provider-neutral S3 adapter also supports Cloudflare R2 using legacy environment variables
 - Local SQLite/filesystem fallback for development only
 
-## Features
-- CSV/JSON ingestion and raw input preservation
-- Allowlisted HTTPS JSON collection
-- SHA-256 content fingerprints and dataset version lineage
-- Data-quality checks for missingness, duplicate rows, constant columns, schema naming collisions, and numeric IQR outliers
-- Reproducible seeded train/test exports
+## Data preservation
+- Original raw input is stored before transformation.
+- Cleaned CSV, quality report, and JSON manifest are stored as separate objects.
+- SHA-256 fingerprints identify the original payload.
+- Remote uploads are verified by object size and SHA-256 metadata before success is returned.
+- UUID-based object keys preserve previous ingestions instead of overwriting them.
+- Dataset and version metadata are registered in PostgreSQL.
+- Scheduled collection fails visibly when no sources are configured or any source fails.
+
+## Free-tier limits
+Supabase Free currently includes 500 MB database and 1 GB file storage. Free projects can pause after one week of inactivity and do not include automatic database backups. Treat this as a development/archive starter, monitor quotas, keep 20% headroom, and maintain an independent backup. Free storage is not unlimited or a substitute for disaster recovery.
 
 ## Local setup
 Windows PowerShell:
 1. py -m venv .venv
-2. .\\.venv\\Scripts\\Activate.ps1
+2. .\.venv\Scripts\Activate.ps1
 3. pip install -r requirements.txt
 4. Copy-Item .env.example .env
 5. uvicorn app.main:app --reload
@@ -38,10 +44,10 @@ Open http://127.0.0.1:8000/docs.
 Hosted dataset routes require an Authorization: Bearer YOUR_API_KEY header. Keep DATAVAULT_API_KEY private; never commit it.
 
 ## Deployment
-See DEPLOYMENT.md for Render, Supabase Postgres, Cloudflare R2, GitHub Actions secrets, and weekly schedule setup.
+See DEPLOYMENT.md for Supabase PostgreSQL + Storage, Render, GitHub Actions secrets, backup expectations, and weekly schedule setup.
 
 Set DATAVAULT_ALLOWED_SOURCE_HOSTS to exact approved hostnames before collection. Remote collection accepts HTTPS JSON only and rejects redirects. Collect only data you are authorized to access; respect licenses, terms, privacy obligations, and rate limits. Random row splits are not suitable for every time-series or grouped dataset.
 
-Hosted mode requires DATAVAULT_DATABASE_URL and all DATAVAULT_R2_* settings. Local mode falls back to SQLite and local files when hosted settings are omitted.
+Hosted scheduled collection requires DATAVAULT_DATABASE_URL and DATAVAULT_STORAGE_* settings. Existing DATAVAULT_R2_* settings remain supported. Local mode falls back to SQLite and local files when hosted settings are omitted.
 
 MIT License. See LICENSE.
