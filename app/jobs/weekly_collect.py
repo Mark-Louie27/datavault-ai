@@ -3,10 +3,15 @@ import asyncio
 import json
 import os
 import sys
+from app.core.config import settings
 from app.connectors.http_json import fetch_json_endpoint
 from app.services.ingestion import ingest_bytes
 
 async def collect_all() -> int:
+    if not settings.database_url:
+        raise SystemExit("DATAVAULT_DATABASE_URL is required for scheduled durable collection.")
+    if not all([settings.r2_endpoint_url, settings.r2_access_key_id, settings.r2_secret_access_key, settings.r2_bucket]):
+        raise SystemExit("All DATAVAULT_R2_* settings are required for scheduled durable collection.")
     try:
         sources = json.loads(os.environ.get("DATAVAULT_SOURCES_JSON", "[]"))
     except json.JSONDecodeError as exc:
