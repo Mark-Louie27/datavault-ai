@@ -101,3 +101,18 @@ Windows PowerShell:
 - uvicorn app.main:app --reload
 
 Use only public/authorized APIs. Do not bypass authentication, paywalls, rate limits, or access controls.
+
+
+## 8. Alternative free-tier providers
+
+DATAVAULT's registry accepts PostgreSQL connection URIs, so Neon PostgreSQL can be used instead of Supabase PostgreSQL. DATAVAULT's existing object-store adapter uses the S3 API, so other S3-compatible providers can be configured without changing the ingestion pipeline. See [STORAGE_PROVIDERS.md](STORAGE_PROVIDERS.md) for the provider matrix, environment variables, and limitations.
+
+Examples of supported combinations:
+- Supabase PostgreSQL + Supabase Storage.
+- Neon PostgreSQL + Cloudflare R2.
+- Neon PostgreSQL + Backblaze B2.
+- Supabase or Neon PostgreSQL + Tigris/Filebase after validating the provider's S3 endpoint and upload behavior.
+
+Only one primary database and one primary object-storage endpoint are active at a time. Multi-cloud replication and automatic secondary backups are not implemented yet. A second account or bucket is not a backup until an automated copy/export and a successful restore test are in place.
+
+The current database adapter is PostgreSQL + SQLite only. MongoDB Atlas, Turso/libSQL, Cloudflare D1, Firebase, and Redis are not drop-in database replacements; they need separate adapters and schema migrations.
