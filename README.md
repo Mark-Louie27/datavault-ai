@@ -5,7 +5,7 @@ DATAVAULT v0.3.0: authorized data acquisition, reproducible cleaning, dataset li
 
 ## Architecture
 - FastAPI API deployed on Render
-- GitHub Actions weekly collector (Sunday 02:00 UTC) and manual dispatch
+- GitHub Actions weekly collector (Sunday 02:17 UTC) and manual dispatch
 - PostgreSQL metadata registry (Supabase-compatible)
 - S3-compatible object storage (Cloudflare R2)
 - Local SQLite/filesystem fallback for development only
