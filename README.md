@@ -22,6 +22,9 @@ DATAVAULT v0.4.0: authorized data acquisition, reproducible cleaning, dataset li
 - Dataset and version metadata are registered in PostgreSQL.
 - Scheduled collection fails visibly when no sources are configured or any source fails.
 
+## Training access
+Training workflows can discover datasets from the API and load a pinned cleaned CSV through the included Python client. See [TRAINING_DATA_ACCESS.md](TRAINING_DATA_ACCESS.md) for the quick start and reproducibility guidance. Training code does not need direct database or bucket credentials.
+
 ## Free-tier limits
 Supabase Free currently includes 500 MB database and 1 GB file storage. Free projects can pause after one week of inactivity and do not include automatic database backups. Treat this as a development/archive starter, monitor quotas, keep 20% headroom, and maintain an independent backup. Free storage is not unlimited or a substitute for disaster recovery.
 
@@ -40,13 +43,14 @@ Open http://127.0.0.1:8000/docs.
 - POST /api/v1/collect/http-json — collect an allowlisted HTTPS JSON endpoint
 - GET /api/v1/datasets — list datasets
 - GET /api/v1/datasets/{id}/versions — version lineage
+- GET /api/v1/datasets/{id}/download — download cleaned CSV for training
 - POST /api/v1/datasets/{id}/ml-export — reproducible train/test split
 - GET /api/v1/health — public service health
 
 Hosted dataset routes require an Authorization: Bearer YOUR_API_KEY header. Keep DATAVAULT_API_KEY private; never commit it.
 
 ## Deployment
-See [DEPLOYMENT.md](DEPLOYMENT.md) for deployment setup, [STORAGE_PROVIDERS.md](STORAGE_PROVIDERS.md) for database/object-storage provider compatibility, and [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md) for independent backups and restore drills.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for deployment setup, [STORAGE_PROVIDERS.md](STORAGE_PROVIDERS.md) for database/object-storage provider compatibility, [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md) for independent backups and restore drills, and [TRAINING_DATA_ACCESS.md](TRAINING_DATA_ACCESS.md) for ML training access.
 
 Set DATAVAULT_ALLOWED_SOURCE_HOSTS to exact approved hostnames before collection. Remote collection accepts HTTPS JSON only and rejects redirects. Collect only data you are authorized to access; respect licenses, terms, privacy obligations, and rate limits. Random row splits are not suitable for every time-series or grouped dataset.
 
