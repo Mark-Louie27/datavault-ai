@@ -2,7 +2,7 @@
 
 ## Architecture
 - Render Web Service: FastAPI API, deployed from main after a reviewed merge.
-- GitHub Actions: weekly collection every Sunday at 02:00 UTC (11:00 Japan / 10:00 Philippines), plus manual dispatch.
+- GitHub Actions: weekly collection every Sunday at 02:17 UTC (11:17 Japan / 10:17 Philippines), plus manual dispatch.
 - Supabase Postgres: persistent dataset and version metadata.
 - Cloudflare R2: persistent raw, processed, report, and manifest objects.
 
@@ -11,7 +11,7 @@ Render free services sleep after 15 minutes without inbound traffic and have eph
 ## 1. Supabase Postgres
 1. Create a Supabase project.
 2. Open Project Settings → Database → Connection string.
-3. Copy the Postgres URI and add it as DATAVAULT_DATABASE_URL in Render and GitHub Actions secrets.
+3. Copy the Postgres URI and add it as DATAVAULT_DATABASE_URL in Render and GitHub Actions secrets. For a Render environment that cannot reach the direct IPv6 endpoint, use Supabase’s Session Pooler connection string (port 5432). Ensure the URI uses sslmode=require.
 4. Keep the database password private. DATAVAULT creates its metadata tables automatically.
 
 ## 2. Cloudflare R2
@@ -53,7 +53,7 @@ The hostname must also be included in DATAVAULT_ALLOWED_SOURCE_HOSTS. Replace th
 1. Merge the workflow into the default branch (main); GitHub schedule events run only from the default branch.
 2. Open Actions → DATAVAULT weekly collection → Run workflow for a manual test.
 3. Review logs. The run fails if one or more configured sources fail.
-4. The schedule is Sunday 02:00 UTC. GitHub can delay scheduled runs under load and may disable schedules in public repositories after 60 days without repository activity.
+4. The schedule is Sunday 02:17 UTC. GitHub can delay scheduled runs under load and may disable schedules in public repositories after 60 days without repository activity.
 
 ## 6. Local development
 Omit database and R2 settings to use the local SQLite/filesystem fallback.
