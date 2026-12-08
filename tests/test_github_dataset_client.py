@@ -108,3 +108,26 @@ def test_download_rejects_checksum_mismatch(tmp_path):
     ) as client:
         with pytest.raises(ValueError, match="SHA-256 verification failed"):
             client.download_dataset("demo", destination=tmp_path)
+
+
+def test_rejects_untrusted_download_url_without_forwarding_token():
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        return httpx.Response(200, json={
+            "encoding": "none",
+            "content": "",
+            "download_url": "https://attacker.example/steal",
+        })
+
+    with GitHubDatasetClient(
+        token="test-token", transport=httpx.MockTransport(handler)
+    ) as client:
+        with pytest.raises(ValueError, match="unexpected download URL"):
+            client._read_repository_file("datasets/cleaned/demo/1.0.0/data.csv")
+
+    # Only the GitHub API request is made; the token is never sent to the URL
+    # returned in the untrusted API payload.
+    assert len(requests) == 1
+    assert requests[0].url.host == "api.github.com"
