@@ -38,10 +38,12 @@ with DataVaultClient(API_URL, API_KEY) as vault:
 print(df.head())
 ```
 
-To save a local copy instead:
+To save a local copy instead, call the method while the client is open:
 
 ```python
-local_csv = vault.download_dataset(DATASET_ID, destination="data/training")
+with DataVaultClient(API_URL, API_KEY) as vault:
+    local_csv = vault.download_dataset(DATASET_ID, destination="data/training")
+print(local_csv)
 ```
 
 Keep the API key in an environment variable or secret manager. Never commit it to Git. The client talks to the authenticated DATAVAULT API; training machines do not need direct database or object-storage credentials.
