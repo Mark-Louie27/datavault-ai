@@ -1,0 +1,41 @@
+name: DATAVAULT backup and recovery
+
+on:
+  schedule:
+    - cron: "17 4 * * 0" # Sunday 04:17 UTC, after weekly collection
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: datavault-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Create and verify independent backup
+        env:
+          DATAVAULT_DATABASE_URL: ${{ secrets.DATAVAULT_DATABASE_URL }}
+          DATAVAULT_DATABASE_PATH: data/datavault.sqlite3
+          DATAVAULT_STORAGE_ENDPOINT_URL: ${{ secrets.DATAVAULT_STORAGE_ENDPOINT_URL }}
+          DATAVAULT_STORAGE_ACCESS_KEY_ID: ${{ secrets.DATAVAULT_STORAGE_ACCESS_KEY_ID }}
+          DATAVAULT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.DATAVAULT_STORAGE_SECRET_ACCESS_KEY }}
+          DATAVAULT_STORAGE_BUCKET: ${{ secrets.DATAVAULT_STORAGE_BUCKET }}
+          DATAVAULT_STORAGE_REGION: ${{ secrets.DATAVAULT_STORAGE_REGION }}
+          DATAVAULT_BACKUP_STORAGE_ENDPOINT_URL: ${{ secrets.DATAVAULT_BACKUP_STORAGE_ENDPOINT_URL }}
+          DATAVAULT_BACKUP_STORAGE_ACCESS_KEY_ID: ${{ secrets.DATAVAULT_BACKUP_STORAGE_ACCESS_KEY_ID }}
+          DATAVAULT_BACKUP_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.DATAVAULT_BACKUP_STORAGE_SECRET_ACCESS_KEY }}
+          DATAVAULT_BACKUP_STORAGE_BUCKET: ${{ secrets.DATAVAULT_BACKUP_STORAGE_BUCKET }}
+          DATAVAULT_BACKUP_STORAGE_REGION: ${{ secrets.DATAVAULT_BACKUP_STORAGE_REGION }}
+        run: python -m app.jobs.backup
