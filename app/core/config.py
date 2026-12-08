@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     max_upload_mb: int = 50
     database_path: Path = Path("data/datavault.sqlite3")
     database_url: str = ""
+    api_key: str = ""
     allowed_source_hosts: str = ""
     http_timeout_seconds: float = 20.0
     r2_endpoint_url: str = ""
