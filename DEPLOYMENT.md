@@ -31,7 +31,7 @@ Never commit credentials. The local .env file is ignored by Git.
 3. Confirm the web service deploys from main, not develop.
 4. Add the Supabase and R2 environment values above, plus DATAVAULT_ALLOWED_SOURCE_HOSTS (comma-separated exact hostnames).
 5. Generate a long random API key locally and set it as DATAVAULT_API_KEY in Render. Keep it private.
-5. Deploy and test /api/v1/health and /docs on your onrender.com URL.
+6. Deploy and test /api/v1/health and /docs on your onrender.com URL.
 
 The free service can take about a minute to wake after inactivity. Its local filesystem is ephemeral; use Postgres and R2 for durable data.
 
