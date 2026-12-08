@@ -56,3 +56,50 @@ def list_versions(db_path: Path, dataset_id: str) -> list[dict]:
     with sqlite3.connect(db_path) as conn:
         conn.row_factory = sqlite3.Row
         return [dict(row) for row in conn.execute("SELECT * FROM dataset_versions WHERE dataset_id=? ORDER BY created_at DESC", (dataset_id,)).fetchall()]
+
+def export_registry(db_path: Path) -> dict:
+    initialize_registry(db_path)
+    if settings.database_url:
+        with connect(settings.database_url, row_factory=dict_row) as conn:
+            datasets = list(conn.execute("SELECT * FROM datasets ORDER BY dataset_id").fetchall())
+            versions = list(conn.execute("SELECT * FROM dataset_versions ORDER BY version_id").fetchall())
+    else:
+        with sqlite3.connect(db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            datasets = [dict(row) for row in conn.execute("SELECT * FROM datasets ORDER BY dataset_id")]
+            versions = [dict(row) for row in conn.execute("SELECT * FROM dataset_versions ORDER BY version_id")]
+    return {"schema_version": 1, "datasets": datasets, "dataset_versions": versions}
+
+def restore_registry(db_path: Path, payload: dict) -> dict:
+    if payload.get("schema_version") != 1:
+        raise ValueError("Unsupported registry backup schema version.")
+    datasets, versions = payload.get("datasets", []), payload.get("dataset_versions", [])
+    if not isinstance(datasets, list) or not isinstance(versions, list):
+        raise ValueError("Invalid registry backup structure.")
+    initialize_registry(db_path)
+    dataset_cols = ("dataset_id","original_filename","raw_path","processed_path","manifest_path","created_at","row_count","column_count")
+    version_cols = ("version_id","dataset_id","content_sha256","created_at","manifest_path")
+    dataset_sql = """INSERT INTO datasets VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+    ON CONFLICT(dataset_id) DO UPDATE SET original_filename=excluded.original_filename,
+    raw_path=excluded.raw_path, processed_path=excluded.processed_path,
+    manifest_path=excluded.manifest_path, created_at=excluded.created_at,
+    row_count=excluded.row_count, column_count=excluded.column_count"""
+    version_sql = """INSERT INTO dataset_versions VALUES (%s,%s,%s,%s,%s)
+    ON CONFLICT(version_id) DO UPDATE SET dataset_id=excluded.dataset_id,
+    content_sha256=excluded.content_sha256, created_at=excluded.created_at,
+    manifest_path=excluded.manifest_path"""
+    if settings.database_url:
+        with connect(settings.database_url) as conn:
+            for row in datasets:
+                conn.execute(dataset_sql, tuple(row[k] for k in dataset_cols))
+            for row in versions:
+                conn.execute(version_sql, tuple(row[k] for k in version_cols))
+    else:
+        dataset_sql = dataset_sql.replace("%s", "?")
+        version_sql = version_sql.replace("%s", "?")
+        with sqlite3.connect(db_path) as conn:
+            for row in datasets:
+                conn.execute(dataset_sql, tuple(row[k] for k in dataset_cols))
+            for row in versions:
+                conn.execute(version_sql, tuple(row[k] for k in version_cols))
+    return {"datasets_restored": len(datasets), "versions_restored": len(versions)}
