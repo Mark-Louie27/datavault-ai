@@ -33,4 +33,6 @@ def export_train_test(dataset_id: str, processed_path: Path, output_dir: Path, t
     manifest_path = dest / "export-manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     manifest["manifest_path"] = store_file(manifest_path, f"exports/{dataset_id}/export-manifest.json")
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    store_file(manifest_path, f"exports/{dataset_id}/export-manifest.json")
     return manifest
