@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: datavault-api
+    runtime: python
+    plan: free
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: DATAVAULT_MAX_UPLOAD_MB
+        value: "50"
+      - key: DATAVAULT_ALLOWED_SOURCE_HOSTS
+        sync: false
+      - key: DATAVAULT_DATABASE_URL
+        sync: false
+      - key: DATAVAULT_API_KEY
+        sync: false
+      - key: DATAVAULT_R2_ENDPOINT_URL
+        sync: false
+      - key: DATAVAULT_R2_ACCESS_KEY_ID
+        sync: false
+      - key: DATAVAULT_R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: DATAVAULT_R2_BUCKET
+        sync: false
