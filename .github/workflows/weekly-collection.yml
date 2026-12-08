@@ -2,7 +2,7 @@ name: DATAVAULT weekly collection
 
 on:
   schedule:
-    - cron: "0 2 * * 0" # Sunday 02:00 UTC
+    - cron: "17 2 * * 0" # Sunday 02:17 UTC
   workflow_dispatch:
 
 permissions:
