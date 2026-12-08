@@ -48,7 +48,8 @@ async def ingest_bytes(content: bytes, filename: str, source: str = "upload") ->
             "column_count": report["column_count"], "content_sha256": digest,
         }
         manifest_key = f"manifests/{dataset_id}/{version_id}.json"
-        record["manifest_path"] = f"s3://{settings.r2_bucket}/{manifest_key}" if settings.r2_bucket else str(manifest_path)
+        manifest_path.write_text(json.dumps({**record, "quality_report": report}, indent=2), encoding="utf-8")
+        record["manifest_path"] = store_file(manifest_path, manifest_key)
         manifest_path.write_text(json.dumps({**record, "quality_report": report}, indent=2), encoding="utf-8")
         store_file(manifest_path, manifest_key)
         register_dataset(settings.database_path, record)
