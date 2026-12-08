@@ -9,12 +9,17 @@ class Settings(BaseSettings):
     api_key: str = ""
     allowed_source_hosts: str = ""
     http_timeout_seconds: float = 20.0
-    # Provider-neutral S3-compatible storage (Supabase Storage, Cloudflare R2, etc.).
     storage_endpoint_url: str = ""
     storage_access_key_id: str = ""
     storage_secret_access_key: str = ""
     storage_bucket: str = ""
     storage_region: str = "us-east-1"
+    # Independent backup target; configure a different provider/account if possible.
+    backup_storage_endpoint_url: str = ""
+    backup_storage_access_key_id: str = ""
+    backup_storage_secret_access_key: str = ""
+    backup_storage_bucket: str = ""
+    backup_storage_region: str = "us-east-1"
     # Backward-compatible Cloudflare R2 settings.
     r2_endpoint_url: str = ""
     r2_access_key_id: str = ""
@@ -38,7 +43,20 @@ class Settings(BaseSettings):
 
     @property
     def object_storage_configured(self) -> bool:
-        storage = self.object_storage
-        return all(storage[k] for k in ("endpoint_url", "access_key_id", "secret_access_key", "bucket"))
+        return all(self.object_storage[k] for k in ("endpoint_url", "access_key_id", "secret_access_key", "bucket"))
+
+    @property
+    def backup_storage(self) -> dict:
+        return {
+            "endpoint_url": self.backup_storage_endpoint_url,
+            "access_key_id": self.backup_storage_access_key_id,
+            "secret_access_key": self.backup_storage_secret_access_key,
+            "bucket": self.backup_storage_bucket,
+            "region": self.backup_storage_region,
+        }
+
+    @property
+    def backup_storage_configured(self) -> bool:
+        return all(self.backup_storage[k] for k in ("endpoint_url", "access_key_id", "secret_access_key", "bucket"))
 
 settings = Settings()
