@@ -8,7 +8,9 @@ DATAVAULT v0.4.0: authorized data acquisition, reproducible cleaning, dataset li
 - GitHub Actions weekly collector (Sunday 02:17 UTC) and manual dispatch
 - Supabase PostgreSQL Free for dataset metadata and version registry
 - Supabase Storage Free (S3-compatible) for raw, cleaned, report, and manifest objects
-- Provider-neutral S3 adapter also supports Cloudflare R2 using legacy environment variables
+- Provider-neutral S3 adapter supports Supabase Storage, Cloudflare R2, Backblaze B2, and other S3-compatible endpoints (provider credentials required)
+- PostgreSQL registry supports Supabase and Neon; SQLite remains available locally
+- See [STORAGE_PROVIDERS.md](STORAGE_PROVIDERS.md) for the free-tier provider compatibility matrix and setup notes
 - Local SQLite/filesystem fallback for development only
 
 ## Data preservation
@@ -44,7 +46,7 @@ Open http://127.0.0.1:8000/docs.
 Hosted dataset routes require an Authorization: Bearer YOUR_API_KEY header. Keep DATAVAULT_API_KEY private; never commit it.
 
 ## Deployment
-See DEPLOYMENT.md for Supabase PostgreSQL + Storage, Render, GitHub Actions secrets, backup expectations, and weekly schedule setup.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for deployment setup and [STORAGE_PROVIDERS.md](STORAGE_PROVIDERS.md) for database/object-storage provider compatibility.
 
 Set DATAVAULT_ALLOWED_SOURCE_HOSTS to exact approved hostnames before collection. Remote collection accepts HTTPS JSON only and rejects redirects. Collect only data you are authorized to access; respect licenses, terms, privacy obligations, and rate limits. Random row splits are not suitable for every time-series or grouped dataset.
 
