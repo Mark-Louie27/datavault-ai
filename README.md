@@ -10,6 +10,7 @@ DATAVAULT v0.4.0: authorized data acquisition, reproducible cleaning, dataset li
 - Supabase Storage Free (S3-compatible) for raw, cleaned, report, and manifest objects
 - Provider-neutral S3 adapter supports Supabase Storage, Cloudflare R2, Backblaze B2, and other S3-compatible endpoints (provider credentials required)
 - PostgreSQL registry supports Supabase and Neon; SQLite remains available locally
+- See [STORAGE_PROVIDERS.md](STORAGE_PROVIDERS.md) for the free-tier provider compatibility matrix and setup notes
 - Private GitHub dataset repository: [datavault-datasets](https://github.com/Mark-Louie27/datavault-datasets) for manageable, version-controlled CSVs, manifests, schemas, and documentation
 - Local SQLite/filesystem fallback for development only
 
@@ -35,7 +36,7 @@ Supabase Free currently includes 500 MB database and 1 GB file storage. Free pro
 ## Local setup
 Windows PowerShell:
 1. py -m venv .venv
-2. .\\.venv\\Scripts\\Activate.ps1
+2. .\.venv\Scripts\Activate.ps1
 3. pip install -r requirements.txt
 4. Copy-Item .env.example .env
 5. uvicorn app.main:app --reload
