@@ -15,7 +15,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,6 +29,12 @@ jobs:
           DATAVAULT_ALLOWED_SOURCE_HOSTS: ${{ secrets.DATAVAULT_ALLOWED_SOURCE_HOSTS }}
           DATAVAULT_SOURCES_JSON: ${{ secrets.DATAVAULT_SOURCES_JSON }}
           DATAVAULT_DATABASE_URL: ${{ secrets.DATAVAULT_DATABASE_URL }}
+          DATAVAULT_STORAGE_ENDPOINT_URL: ${{ secrets.DATAVAULT_STORAGE_ENDPOINT_URL }}
+          DATAVAULT_STORAGE_ACCESS_KEY_ID: ${{ secrets.DATAVAULT_STORAGE_ACCESS_KEY_ID }}
+          DATAVAULT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.DATAVAULT_STORAGE_SECRET_ACCESS_KEY }}
+          DATAVAULT_STORAGE_BUCKET: ${{ secrets.DATAVAULT_STORAGE_BUCKET }}
+          DATAVAULT_STORAGE_REGION: ${{ secrets.DATAVAULT_STORAGE_REGION }}
+          # Backward compatibility for existing R2 secrets.
           DATAVAULT_R2_ENDPOINT_URL: ${{ secrets.DATAVAULT_R2_ENDPOINT_URL }}
           DATAVAULT_R2_ACCESS_KEY_ID: ${{ secrets.DATAVAULT_R2_ACCESS_KEY_ID }}
           DATAVAULT_R2_SECRET_ACCESS_KEY: ${{ secrets.DATAVAULT_R2_SECRET_ACCESS_KEY }}
