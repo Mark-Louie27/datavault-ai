@@ -8,6 +8,9 @@ app = FastAPI(
     description="Data Acquisition & Intelligence Engine",
     version="0.3.0",
 )
+if settings.database_url and not settings.api_key:
+    raise RuntimeError("DATAVAULT_API_KEY is required when hosted Postgres is enabled.")
+
 initialize_registry(settings.database_path)
 app.include_router(router)
 
