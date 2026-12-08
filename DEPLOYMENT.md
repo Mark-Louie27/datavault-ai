@@ -116,3 +116,17 @@ Examples of supported combinations:
 Only one primary database and one primary object-storage endpoint are active at a time. Multi-cloud replication and automatic secondary backups are not implemented yet. A second account or bucket is not a backup until an automated copy/export and a successful restore test are in place.
 
 The current database adapter is PostgreSQL + SQLite only. MongoDB Atlas, Turso/libSQL, Cloudflare D1, Firebase, and Redis are not drop-in database replacements; they need separate adapters and schema migrations.
+
+
+## 9. Independent backup and recovery
+
+See [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md) for the scheduled backup workflow, required secondary-storage secrets, checksum verification, and manual restore command.
+
+Add these additional GitHub Actions secrets for the backup workflow:
+- DATAVAULT_BACKUP_STORAGE_ENDPOINT_URL
+- DATAVAULT_BACKUP_STORAGE_ACCESS_KEY_ID
+- DATAVAULT_BACKUP_STORAGE_SECRET_ACCESS_KEY
+- DATAVAULT_BACKUP_STORAGE_BUCKET
+- DATAVAULT_BACKUP_STORAGE_REGION
+
+Use a private destination bucket in a different provider/account when possible. The backup workflow runs Sunday 04:17 UTC after the 02:17 UTC collection workflow. A successful run prints a timestamped manifest key. Restore manually with `python -m app.jobs.restore_backup --manifest-key <manifest-key>` after configuring both primary and backup credentials. Test against an empty recovery target before relying on a disaster-recovery procedure.
