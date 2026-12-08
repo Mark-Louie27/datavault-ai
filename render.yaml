@@ -17,6 +17,8 @@ services:
         sync: false
       - key: DATAVAULT_DATABASE_URL
         sync: false
+      - key: DATAVAULT_API_KEY
+        sync: false
       - key: DATAVAULT_R2_ENDPOINT_URL
         sync: false
       - key: DATAVAULT_R2_ACCESS_KEY_ID
