@@ -22,7 +22,7 @@ def _client():
         aws_access_key_id=storage["access_key_id"],
         aws_secret_access_key=storage["secret_access_key"],
         region_name=storage["region"],
-        config=Config(signature_version="s3v4", retries={"max_attempts": 4, "mode": "standard"}),
+        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}, retries={"max_attempts": 4, "mode": "standard"}),
     )
 
 
