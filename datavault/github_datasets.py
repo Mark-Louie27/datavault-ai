@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -74,6 +75,17 @@ class GitHubDatasetClient:
 
         download_url = payload.get("download_url")
         if download_url:
+            parsed = urlsplit(download_url)
+            expected_owner, expected_repo = self.repository.split("/", 1)
+            path_parts = parsed.path.strip("/").split("/")
+            if (
+                parsed.scheme != "https"
+                or parsed.hostname != "raw.githubusercontent.com"
+                or len(path_parts) < 3
+                or path_parts[0].casefold() != expected_owner.casefold()
+                or path_parts[1].casefold() != expected_repo.casefold()
+            ):
+                raise ValueError("GitHub returned an unexpected download URL")
             download = self._client.get(download_url)
             download.raise_for_status()
             return download.content
@@ -151,7 +163,12 @@ class GitHubDatasetClient:
         if not isinstance(relative_path, str):
             raise ValueError("Manifest artifact is missing its path")
         safe_path = PurePosixPath(relative_path)
-        if safe_path.is_absolute() or ".." in safe_path.parts:
+        if (
+            safe_path.is_absolute()
+            or ".." in safe_path.parts
+            or not safe_path.parts
+            or safe_path.parts[0] not in {"datasets", "samples"}
+        ):
             raise ValueError("Unsafe artifact path in dataset manifest")
 
         content = self._read_repository_file(relative_path)
