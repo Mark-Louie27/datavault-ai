@@ -33,7 +33,9 @@ Open http://127.0.0.1:8000/docs.
 - GET /api/v1/datasets — list datasets
 - GET /api/v1/datasets/{id}/versions — version lineage
 - POST /api/v1/datasets/{id}/ml-export — reproducible train/test split
-- GET /api/v1/health — service health
+- GET /api/v1/health — public service health
+
+Hosted dataset routes require an Authorization: Bearer YOUR_API_KEY header. Keep DATAVAULT_API_KEY private; never commit it.
 
 ## Deployment
 See DEPLOYMENT.md for Render, Supabase Postgres, Cloudflare R2, GitHub Actions secrets, and weekly schedule setup.
