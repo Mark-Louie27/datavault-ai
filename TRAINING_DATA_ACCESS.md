@@ -1,6 +1,6 @@
 # Training data access
 
-DATAVAULT keeps the source files in private object storage. Training code should use the API/client rather than needing Supabase, Neon, R2, or bucket credentials.
+DATAVAULT supports two training-data sources: the hosted DATAVAULT API (with artifacts in private object storage) and the private `datavault-datasets` GitHub repository for manageable, version-controlled files. Training code should use the appropriate client rather than needing database or bucket credentials. See [GITHUB_DATASET_ACCESS.md](GITHUB_DATASET_ACCESS.md) for private GitHub dataset setup.
 
 ## Recommended workflow
 

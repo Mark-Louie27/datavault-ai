@@ -1,31 +1,41 @@
 # DATAVAULT free-tier provider connections
 
-DATAVAULT separates its metadata database from its dataset object storage. This avoids tying the whole project to one vendor.
+DATAVAULT separates its metadata database from dataset object storage so the project is not tied to one vendor.
+
+## Selected first-deployment topology
+
+| Role | Selected provider | Service | Status |
+|---|---|---|---|
+| Primary database | Neon | PostgreSQL | Account confirmed; project, database, and credentials still need setup |
+| Primary object storage | Supabase | Private Storage bucket via S3 API | Account confirmed; bucket and S3 credentials still need setup |
+| Independent backup | Pending confirmation; Backblaze B2 recommended | Separate private S3-compatible bucket | B2 advertises no card required for signup and first 10 GB free |
+
+Do not configure two primary registry databases. Use Neon for `DATAVAULT_DATABASE_URL` and Supabase Storage for the primary `DATAVAULT_STORAGE_*` variables.
 
 ## Compatibility matrix
 
 | Provider | Service | DATAVAULT compatibility | Notes |
 |---|---|---|---|
-| Supabase | PostgreSQL | Ready through `DATAVAULT_DATABASE_URL` | PostgreSQL-compatible connection string |
-| Neon | PostgreSQL | Ready through `DATAVAULT_DATABASE_URL` | PostgreSQL-compatible connection string; scale-to-zero can add cold-start latency |
-| Supabase | Storage | Ready through generic S3 adapter | S3 endpoint, generated S3 access key/secret, bucket, and region |
-| Cloudflare | R2 | Ready through generic S3 adapter | Use account-specific R2 endpoint and R2 API token credentials |
-| Backblaze | B2 | Ready through generic S3 adapter | Use the S3-compatible endpoint for the bucket's region and application key credentials |
-| Tigris | Object Storage | S3-compatible; configure and validate before production | Use the endpoint and region shown in Tigris documentation/dashboard |
+| Neon | PostgreSQL | Ready through `DATAVAULT_DATABASE_URL` | Selected primary database; SSL connection string; pooled endpoint where appropriate |
+| Supabase | Storage | Ready through generic S3 adapter | Selected primary object storage; private bucket, S3 endpoint, generated S3 access key/secret, bucket, and region |
+| Supabase | PostgreSQL | Ready through `DATAVAULT_DATABASE_URL` | Supported alternative, but not selected as the active registry |
+| Backblaze | B2 | Ready through generic S3 adapter | Recommended independent backup candidate; first 10 GB free; official signup says no credit card required |
+| Cloudflare | R2 | Ready through generic S3 adapter | Alternative backup candidate; 10 GB-month Standard free tier and free egress, but R2 activation requires checkout/payment method |
+| Tigris | Object Storage | S3-compatible; configure and validate before production | Use the endpoint and region shown in Tigris dashboard/docs |
 | Filebase | Object Storage | S3-compatible; configure and validate before production | Use the endpoint and S3 credentials supplied by Filebase |
 | Local machine | SQLite + filesystem | Ready for development | Not durable hosted storage; Render's local filesystem is ephemeral |
 
-“Ready” means DATAVAULT already has the relevant protocol adapter. It does not mean your provider account is connected, credentials have been supplied, or a live cloud integration test has passed. Tigris and Filebase should be tested with a real bucket before being relied on.
+“Ready” means DATAVAULT has the relevant protocol adapter. It does not mean an account is connected, credentials have been supplied, or a live cloud integration test has passed. Tigris and Filebase should be tested with a real bucket before being relied on.
 
 ## Database connection
 
 The registry currently supports:
-- PostgreSQL through `DATAVAULT_DATABASE_URL` (Supabase or Neon).
+- PostgreSQL through `DATAVAULT_DATABASE_URL` (Neon or Supabase).
 - SQLite through `DATAVAULT_DATABASE_PATH` when no hosted database URL is set.
 
 Do not paste a MongoDB, Turso/libSQL, Cloudflare D1, Firebase, or Redis URL into `DATAVAULT_DATABASE_URL`. Those are different database protocols and are not supported by the current registry. They require dedicated adapters and migrations.
 
-For PostgreSQL, use the provider's connection URI and ensure SSL is enabled where required. Use a pooled connection string if your hosting platform cannot reach the provider's direct endpoint.
+For Neon, use the connection URI from the Neon dashboard and retain its SSL parameters. Use a pooled connection string if your hosting platform or workload needs it.
 
 ## Object-storage connection
 
@@ -39,18 +49,17 @@ DATAVAULT_STORAGE_BUCKET=
 DATAVAULT_STORAGE_REGION=
 ```
 
-Copy the exact endpoint and region from the provider. Do not guess or construct credentials. Use a private bucket and server-side credentials. Keep them in Render environment variables and GitHub Actions secrets, never in source control or frontend code.
+For the independent backup bucket, use the corresponding `DATAVAULT_BACKUP_STORAGE_*` variables. Copy exact endpoints and regions from the provider. Do not guess or construct credentials. Use private buckets and server-side credentials. Keep secrets in Render environment variables and GitHub Actions secrets, never in source control or frontend code.
 
 Legacy `DATAVAULT_R2_*` variables remain supported for existing R2 deployments.
 
-## Provider selection recommendations
+## Backup provider selection
 
-- Simplest all-in-one starter: Supabase PostgreSQL + Supabase Storage.
-- Separate database and files: Neon PostgreSQL + Cloudflare R2 or Backblaze B2.
-- Alternative S3-compatible bucket: Tigris or Filebase after a real upload/download/hash-verification test.
-- Local development: SQLite + filesystem.
+Backblaze B2 is the recommended starting point for this project if avoiding a payment card at signup is important: its official signup page says no credit card is required, and the current pricing page lists the first 10 GB as free. Usage beyond allowances may be billed; review current pricing and account verification before creating the bucket.
 
-You can use one database provider and one object-storage provider. DATAVAULT does not currently perform multi-cloud dual writes or automatic replication. A second provider is not a backup until a scheduled export/copy job and a restore test exist.
+Cloudflare R2 is a viable alternative with a 10 GB-month Standard free tier, one million Class A requests and ten million Class B requests included monthly, and no internet egress fees. However, Cloudflare's setup and billing documentation says enabling R2 requires checkout and a primary payment method.
+
+The user has not yet confirmed the backup provider. Do not create or configure one until they choose. A backup is useful only if it is independent, regularly updated, integrity-checked, and restorable. Do not point primary and backup settings at the same bucket.
 
 ## Quota and durability safeguards
 
@@ -66,6 +75,6 @@ You can use one database provider and one object-storage provider. DATAVAULT doe
 - Supabase: https://supabase.com/pricing and https://supabase.com/docs/guides/storage/s3/compatibility
 - Neon: https://neon.com/pricing and https://neon.com/docs/connect/connect-from-any-app
 - Cloudflare R2: https://developers.cloudflare.com/r2/
-- Backblaze B2: https://www.backblaze.com/cloud-storage
+- Backblaze B2: https://www.backblaze.com/cloud-storage/pricing and https://www.backblaze.com/sign-up/s3
 - Tigris: https://www.tigrisdata.com/
 - Filebase: https://filebase.com/
