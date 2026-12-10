@@ -8,7 +8,7 @@ DATAVAULT separates its metadata database from dataset object storage so the pro
 |---|---|---|---|
 | Primary database | Neon | PostgreSQL | Account confirmed; project, database, and credentials still need setup |
 | Primary object storage | Supabase | Private Storage bucket via S3 API | Account confirmed; bucket and S3 credentials still need setup |
-| Independent backup | Undecided | Separate private S3-compatible bucket | Choose after comparing current cost and payment requirements |
+| Independent backup | Pending confirmation; Backblaze B2 recommended | Separate private S3-compatible bucket | B2 advertises no card required for signup and first 10 GB free |
 
 Do not configure two primary registry databases. Use Neon for `DATAVAULT_DATABASE_URL` and Supabase Storage for the primary `DATAVAULT_STORAGE_*` variables.
 
@@ -19,8 +19,8 @@ Do not configure two primary registry databases. Use Neon for `DATAVAULT_DATABAS
 | Neon | PostgreSQL | Ready through `DATAVAULT_DATABASE_URL` | Selected primary database; SSL connection string; pooled endpoint where appropriate |
 | Supabase | Storage | Ready through generic S3 adapter | Selected primary object storage; private bucket, S3 endpoint, generated S3 access key/secret, bucket, and region |
 | Supabase | PostgreSQL | Ready through `DATAVAULT_DATABASE_URL` | Supported alternative, but not selected as the active registry |
-| Cloudflare | R2 | Ready through generic S3 adapter | Candidate for independent backup; use account-specific S3 endpoint and R2 API token credentials |
-| Backblaze | B2 | Ready through generic S3 adapter | Candidate for independent backup; use the S3-compatible endpoint for the bucket region and application key credentials |
+| Backblaze | B2 | Ready through generic S3 adapter | Recommended independent backup candidate; first 10 GB free; official signup says no credit card required |
+| Cloudflare | R2 | Ready through generic S3 adapter | Alternative backup candidate; 10 GB-month Standard free tier and free egress, but R2 activation requires checkout/payment method |
 | Tigris | Object Storage | S3-compatible; configure and validate before production | Use the endpoint and region shown in Tigris dashboard/docs |
 | Filebase | Object Storage | S3-compatible; configure and validate before production | Use the endpoint and S3 credentials supplied by Filebase |
 | Local machine | SQLite + filesystem | Ready for development | Not durable hosted storage; Render's local filesystem is ephemeral |
@@ -55,9 +55,11 @@ Legacy `DATAVAULT_R2_*` variables remain supported for existing R2 deployments.
 
 ## Backup provider selection
 
-Compare Cloudflare R2 and Backblaze B2 using current official pricing and account setup requirements before selecting one. Include storage allowance, request/transaction costs, data retrieval/egress, payment-card or identity verification, and whether the account is eligible for the advertised free tier.
+Backblaze B2 is the recommended starting point for this project if avoiding a payment card at signup is important: its official signup page says no credit card is required, and the current pricing page lists the first 10 GB as free. Usage beyond allowances may be billed; review current pricing and account verification before creating the bucket.
 
-Do not select a provider solely because it advertises free storage. A backup is useful only if it is independent, regularly updated, integrity-checked, and restorable. Do not point primary and backup settings at the same bucket.
+Cloudflare R2 is a viable alternative with a 10 GB-month Standard free tier, one million Class A requests and ten million Class B requests included monthly, and no internet egress fees. However, Cloudflare's setup and billing documentation says enabling R2 requires checkout and a primary payment method.
+
+The user has not yet confirmed the backup provider. Do not create or configure one until they choose. A backup is useful only if it is independent, regularly updated, integrity-checked, and restorable. Do not point primary and backup settings at the same bucket.
 
 ## Quota and durability safeguards
 
@@ -73,6 +75,6 @@ Do not select a provider solely because it advertises free storage. A backup is 
 - Supabase: https://supabase.com/pricing and https://supabase.com/docs/guides/storage/s3/compatibility
 - Neon: https://neon.com/pricing and https://neon.com/docs/connect/connect-from-any-app
 - Cloudflare R2: https://developers.cloudflare.com/r2/
-- Backblaze B2: https://www.backblaze.com/cloud-storage
+- Backblaze B2: https://www.backblaze.com/cloud-storage/pricing and https://www.backblaze.com/sign-up/s3
 - Tigris: https://www.tigrisdata.com/
 - Filebase: https://filebase.com/
