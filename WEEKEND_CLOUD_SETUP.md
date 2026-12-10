@@ -1,51 +1,57 @@
 # DATAVAULT weekend cloud connection runbook
 
-This runbook is for connecting real provider accounts. The code is provider-ready, but no live credentials, bucket, database, or cloud integration test is assumed to exist until each step below passes.
+This runbook records the selected topology for the first hosted connection. The code is provider-ready, but no live credentials, database, bucket, or cloud integration test is assumed to exist until each verification step passes.
 
-## Recommended initial topology
+## Confirmed architecture
 
-- **Database:** choose one PostgreSQL provider, Supabase *or* Neon. Do not connect both as primary databases at the same time.
-- **Primary object storage:** choose one S3-compatible provider. Supabase Storage S3 or Cloudflare R2 are the simplest existing paths.
-- **Independent backup:** use a second private bucket, preferably in a different provider/account.
-- **API:** Render deploys the stable `main` branch.
-- **Collection and backup:** GitHub Actions runs scheduled jobs independently of Render's sleep behavior.
-- **Curated datasets:** private `datavault-datasets` repo for smaller immutable CSVs, manifests, schemas, and samples. Large files remain in object storage.
+- **Primary database: Neon PostgreSQL.** Use this as the only active DATAVAULT registry database.
+- **Primary object storage: Supabase Storage.** Use one private S3-compatible bucket for raw, cleaned, processed, and report artifacts.
+- **Independent backup: undecided.** Select a separate provider and private bucket before enabling the recurring backup workflow. Cloudflare R2 and Backblaze B2 are the initial candidates; do not point backup variables at the Supabase primary bucket.
+- **API: Render.** Keep deployment on the stable branch configured for the service; implementation work stays on development branches until reviewed.
+- **Collection and backup: GitHub Actions.** Scheduled jobs run independently of Render's sleep behavior.
+- **Curated datasets: private `datavault-datasets` repository.** Use it for smaller immutable CSVs, manifests, schemas, samples, and documentation. Large artifacts remain in object storage.
 
-## Step 1 — choose the database
+## Step 1 — create the Neon database
 
-Use exactly one value for `DATAVAULT_DATABASE_URL`.
+1. Create or open your Neon project.
+2. Create a dedicated database for DATAVAULT if one does not already exist.
+3. Copy the PostgreSQL connection string from Neon. Use the pooled endpoint where appropriate for hosted/serverless workloads; retain the SSL parameters supplied by Neon.
+4. Store it as `DATAVAULT_DATABASE_URL` in Render and as a GitHub Actions repository secret.
 
-**Supabase:** create a project, open Database connection strings, choose a connection method compatible with Render/GitHub Actions, and require SSL. Use the session pooler if direct connectivity is unsuitable.
+Do not share the URI in chat or commit it. Do not use a Neon admin credential in application code if a more limited database role can be used.
 
-**Neon:** create a project and database, copy the PostgreSQL connection string, keep the provider's SSL settings, and use the pooled endpoint for serverless/high-concurrency environments where appropriate.
+## Step 2 — create the Supabase primary bucket
 
-Do not share the URI in chat or commit it. Set it as a protected Render environment variable and GitHub Actions secret named `DATAVAULT_DATABASE_URL`.
+1. Open your Supabase project and create a **private** Storage bucket dedicated to DATAVAULT.
+2. Generate S3 access credentials from the Supabase dashboard's Storage S3 settings.
+3. Copy the exact S3 endpoint, access key, secret, and region shown by Supabase. Do not guess the region or construct the endpoint.
+4. Configure the following in Render and GitHub Actions:
 
-## Step 2 — choose the primary bucket
-
-For Supabase Storage S3, create a **private** bucket and generate S3 access credentials in the dashboard. Copy the exact endpoint, access key, secret, and region displayed there.
-
-For Cloudflare R2, create a private bucket and an R2 API token with only the required bucket read/write permissions. Copy the account-specific S3 endpoint and generated credentials.
-
-Configure these names in both Render and GitHub Actions:
 - `DATAVAULT_STORAGE_ENDPOINT_URL`
 - `DATAVAULT_STORAGE_ACCESS_KEY_ID`
 - `DATAVAULT_STORAGE_SECRET_ACCESS_KEY`
 - `DATAVAULT_STORAGE_BUCKET`
 - `DATAVAULT_STORAGE_REGION`
 
-Never put service-role keys, database passwords, or S3 secrets in frontend code or a `.env` file committed to Git.
+Keep the bucket private. Never put service-role keys, database passwords, or S3 secrets in frontend code or a committed `.env` file.
 
-## Step 3 — configure the independent backup destination
+## Step 3 — choose and create independent backup storage
 
-Create a second private bucket, preferably under a different provider/account. Configure:
+This is intentionally pending until the provider is selected. Compare current free-tier limits, storage/egress costs, account eligibility, and payment-card requirements before creating the bucket.
+
+Initial candidates:
+- **Cloudflare R2:** S3-compatible; check current account/payment verification requirements and request/egress pricing.
+- **Backblaze B2:** S3-compatible; check current free allowance, download/transaction costs, and payment requirements.
+
+Choose a different provider/account from the Supabase primary when practical. Create a private bucket and separate credentials scoped to that bucket. Then configure:
+
 - `DATAVAULT_BACKUP_STORAGE_ENDPOINT_URL`
 - `DATAVAULT_BACKUP_STORAGE_ACCESS_KEY_ID`
 - `DATAVAULT_BACKUP_STORAGE_SECRET_ACCESS_KEY`
 - `DATAVAULT_BACKUP_STORAGE_BUCKET`
 - `DATAVAULT_BACKUP_STORAGE_REGION`
 
-Use separate credentials scoped to the backup bucket. Do not point primary and backup settings to the same bucket.
+A second bucket is not a backup until the scheduled export/copy completes and a restore drill succeeds.
 
 ## Step 4 — configure deployment and collection
 
@@ -56,30 +62,46 @@ Render environment:
 - `DATAVAULT_ALLOWED_SOURCE_HOSTS`
 
 GitHub Actions repository secrets:
-- the database and primary storage values above
+- `DATAVAULT_DATABASE_URL`
+- all five primary `DATAVAULT_STORAGE_*` values
 - `DATAVAULT_API_KEY`
 - `DATAVAULT_ALLOWED_SOURCE_HOSTS`
 - `DATAVAULT_SOURCES_JSON`
-- all five `DATAVAULT_BACKUP_STORAGE_*` values
+- all five `DATAVAULT_BACKUP_STORAGE_*` values after the backup provider is selected
 
 Only add source URLs you are authorized to collect from. The hostname must match the allowlist. Keep personal, confidential, or restricted source data out of GitHub dataset snapshots unless explicitly approved.
 
+Never paste credentials into chat, issues, pull requests, or repository files. Enter them directly in provider dashboards, Render environment settings, and GitHub Actions secrets.
+
 ## Step 5 — verify before enabling recurring collection
 
-1. Confirm Render health endpoint responds.
+1. Confirm the Render health endpoint responds.
 2. Run the collector workflow manually with a known, approved test source.
-3. Confirm a raw object, cleaned object, report/manifest, and PostgreSQL records exist.
+3. Confirm a raw object, cleaned object, report/manifest, and corresponding PostgreSQL records exist.
 4. Download one artifact through the authenticated API and verify its checksum.
-5. Run the backup workflow manually.
+5. After backup credentials are configured, run the backup workflow manually.
 6. Confirm the backup manifest is written last and object hashes/sizes match.
 7. Perform a restore drill into a separate empty test database and bucket.
 8. Only then rely on scheduled collection and backup.
 
-Do not treat a green workflow as proof of restore capability until the restore drill passes. Monitor quotas and keep at least 20% storage headroom.
+Do not treat a green workflow as proof of restore capability until the restore drill passes. Monitor provider quotas and keep at least 20% storage headroom.
+
+## Current readiness
+
+- [x] Neon account exists.
+- [x] Supabase account exists.
+- [x] Primary provider topology selected: Neon PostgreSQL + Supabase Storage.
+- [ ] Neon project/database and application connection role configured.
+- [ ] Supabase private bucket and S3 credentials created.
+- [ ] Independent backup provider selected.
+- [ ] Backup bucket and restricted credentials created.
+- [ ] Render environment variables configured.
+- [ ] GitHub Actions secrets configured.
+- [ ] Manual collection, artifact verification, backup, and restore drill passed.
 
 ## Provider boundaries
 
-- Supabase and Neon are PostgreSQL options; choose one active registry.
-- Supabase Storage, R2, Backblaze B2, Tigris, and Filebase are possible S3-compatible storage options; validate actual endpoint/region/credentials before relying on a provider.
-- MongoDB, Turso, Cloudflare D1, Firebase, and Redis are not PostgreSQL-compatible replacements for the current registry.
+- Neon is the selected PostgreSQL registry; Supabase is selected for primary object storage.
+- Supabase Storage, R2, and Backblaze B2 are S3-compatible storage paths supported by the current adapter; validate actual endpoint, region, and credentials with a real upload/download/hash test.
+- MongoDB, Turso/libSQL, Cloudflare D1, Firebase, and Redis are not PostgreSQL-compatible replacements for the current registry.
 - A second database or bucket does not automatically replicate data.
