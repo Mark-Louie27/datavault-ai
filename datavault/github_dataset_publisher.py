@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import json
 import os
 import re
@@ -136,6 +137,9 @@ class GitHubDatasetPublisher:
         elif any(item.get("version") == version for item in dataset.get("versions", [])):
             raise ValueError(f"Dataset version already exists and is immutable: {dataset_id}@{version}")
         else:
+            latest = dataset.get("latest_version")
+            if latest and tuple(map(int, version.split("."))) <= tuple(map(int, latest.split("."))):
+                raise ValueError("New dataset versions must be greater than the current latest_version")
             dataset["name"] = name.strip()
             dataset["description"] = description.strip()
             if tags is not None:
@@ -155,7 +159,7 @@ class GitHubDatasetPublisher:
             if record["format"] == "csv":
                 try:
                     import csv
-                    rows = list(csv.reader(content.decode("utf-8-sig").splitlines()))
+                    rows = list(csv.reader(io.StringIO(content.decode("utf-8-sig"))))
                     record["row_count"] = max(len(rows) - 1, 0)
                     record["column_count"] = len(rows[0]) if rows else 0
                 except (UnicodeDecodeError, csv.Error):
