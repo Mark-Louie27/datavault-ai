@@ -6,7 +6,7 @@ This runbook records the selected topology for the first hosted connection. The 
 
 - **Primary database: Neon PostgreSQL.** Use this as the only active DATAVAULT registry database.
 - **Primary object storage: Supabase Storage.** Use one private S3-compatible bucket for raw, cleaned, processed, and report artifacts.
-- **Independent backup: undecided.** Select a separate provider and private bucket before enabling the recurring backup workflow. Cloudflare R2 and Backblaze B2 are the initial candidates; do not point backup variables at the Supabase primary bucket.
+- **Independent backup: pending user confirmation.** Backblaze B2 is the recommended first option because its official signup page advertises no credit card required and its pricing includes the first 10 GB free. Cloudflare R2 remains an alternative, but activation requires a subscription checkout and payment method.
 - **API: Render.** Keep deployment on the stable branch configured for the service; implementation work stays on development branches until reviewed.
 - **Collection and backup: GitHub Actions.** Scheduled jobs run independently of Render's sleep behavior.
 - **Curated datasets: private `datavault-datasets` repository.** Use it for smaller immutable CSVs, manifests, schemas, samples, and documentation. Large artifacts remain in object storage.
@@ -35,15 +35,15 @@ Do not share the URI in chat or commit it. Do not use a Neon admin credential in
 
 Keep the bucket private. Never put service-role keys, database passwords, or S3 secrets in frontend code or a committed `.env` file.
 
-## Step 3 — choose and create independent backup storage
+## Step 3 — confirm and create independent backup storage
 
-This is intentionally pending until the provider is selected. Compare current free-tier limits, storage/egress costs, account eligibility, and payment-card requirements before creating the bucket.
+**Recommended: Backblaze B2**, subject to your confirmation.
 
-Initial candidates:
-- **Cloudflare R2:** S3-compatible; check current account/payment verification requirements and request/egress pricing.
-- **Backblaze B2:** S3-compatible; check current free allowance, download/transaction costs, and payment requirements.
-
-Choose a different provider/account from the Supabase primary when practical. Create a private bucket and separate credentials scoped to that bucket. Then configure:
+1. Create/enable Backblaze B2 Cloud Storage and verify the account.
+2. Create a private bucket in a suitable region.
+3. Create an application key scoped only to that bucket with the minimum read/write permissions needed by the backup job.
+4. Copy the S3-compatible endpoint, key ID, application key, bucket name, and region exactly as shown in the dashboard.
+5. Configure:
 
 - `DATAVAULT_BACKUP_STORAGE_ENDPOINT_URL`
 - `DATAVAULT_BACKUP_STORAGE_ACCESS_KEY_ID`
@@ -51,7 +51,9 @@ Choose a different provider/account from the Supabase primary when practical. Cr
 - `DATAVAULT_BACKUP_STORAGE_BUCKET`
 - `DATAVAULT_BACKUP_STORAGE_REGION`
 
-A second bucket is not a backup until the scheduled export/copy completes and a restore drill succeeds.
+Do not point backup variables at the Supabase primary bucket. A second bucket is not a backup until the scheduled export/copy completes and a restore drill succeeds.
+
+Alternative: Cloudflare R2 offers a monthly Standard free tier, but enabling the R2 subscription requires checkout and a payment method. Check current pricing and account terms before choosing it.
 
 ## Step 4 — configure deployment and collection
 
@@ -67,7 +69,7 @@ GitHub Actions repository secrets:
 - `DATAVAULT_API_KEY`
 - `DATAVAULT_ALLOWED_SOURCE_HOSTS`
 - `DATAVAULT_SOURCES_JSON`
-- all five `DATAVAULT_BACKUP_STORAGE_*` values after the backup provider is selected
+- all five `DATAVAULT_BACKUP_STORAGE_*` values after the backup provider is confirmed
 
 Only add source URLs you are authorized to collect from. The hostname must match the allowlist. Keep personal, confidential, or restricted source data out of GitHub dataset snapshots unless explicitly approved.
 
@@ -93,7 +95,7 @@ Do not treat a green workflow as proof of restore capability until the restore d
 - [x] Primary provider topology selected: Neon PostgreSQL + Supabase Storage.
 - [ ] Neon project/database and application connection role configured.
 - [ ] Supabase private bucket and S3 credentials created.
-- [ ] Independent backup provider selected.
+- [ ] Backblaze B2 (recommended) confirmed by user or alternative chosen.
 - [ ] Backup bucket and restricted credentials created.
 - [ ] Render environment variables configured.
 - [ ] GitHub Actions secrets configured.
